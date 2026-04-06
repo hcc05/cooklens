@@ -1,0 +1,1247 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CookLens — Cook With What You Have</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,600;1,400&family=DM+Sans:opsz,wght@9..40,300;9..40,400;9..40,500&display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --primary: #C4522A; --primary-light: #F9EDE5; --primary-mid: #E8895A;
+      --green: #2D5016; --green-light: #EAF0E1;
+      --amber: #D4940A; --amber-light: #FDF6E3; --amber-border: #F0D870;
+      --bg: #FDFAF6; --surface: #FFFFFF; --surface2: #F7F3EE;
+      --text: #1A1208; --text-muted: #7A6A5A; --text-light: #B0A090;
+      --border: #E8E0D5; --border-strong: #CFC4B5;
+      --radius: 12px; --radius-lg: 20px;
+      --shadow: 0 2px 16px rgba(26,18,8,0.06);
+      --shadow-lg: 0 8px 40px rgba(26,18,8,0.12);
+    }
+    body { font-family:'DM Sans',sans-serif; background:var(--bg); color:var(--text); line-height:1.6; min-height:100vh; }
+    h1,h2,h3 { font-family:'Playfair Display',serif; }
+    button { cursor:pointer; font-family:inherit; }
+    input,textarea { font-family:inherit; }
+    img { max-width:100%; }
+
+    /* ── Animations ── */
+    @keyframes fadeUp   { from { opacity:0; transform:translateY(16px); } to { opacity:1; transform:translateY(0); } }
+    @keyframes fadeIn   { from { opacity:0; } to { opacity:1; } }
+    @keyframes spinAnim { to { transform:rotate(360deg); } }
+    @keyframes popIn    { 0% { transform:scale(0.85); opacity:0; } 100% { transform:scale(1); opacity:1; } }
+    @keyframes slideRight { from { transform:translateX(-20px); opacity:0; } to { transform:translateX(0); opacity:1; } }
+    @keyframes toastIn  { from { transform:translateY(30px); opacity:0; } to { transform:translateY(0); opacity:1; } }
+    @keyframes confettiDrop { 0% { transform:translateY(-20px) rotate(0deg); opacity:1; } 100% { transform:translateY(200px) rotate(720deg); opacity:0; } }
+    @keyframes pulseRing { 0%,100% { box-shadow:0 0 0 0 rgba(196,82,42,0.3); } 50% { box-shadow:0 0 0 12px rgba(196,82,42,0); } }
+    @keyframes tickUp   { from { transform:translateY(5px); opacity:0; } to { transform:translateY(0); opacity:1; } }
+
+    .fade-up   { animation:fadeUp   0.42s ease both; }
+    .fade-in   { animation:fadeIn   0.3s  ease both; }
+    .pop-in    { animation:popIn    0.35s cubic-bezier(.34,1.56,.64,1) both; }
+    .spin      { animation:spinAnim 0.8s  linear infinite; }
+
+    /* ── Buttons ── */
+    .btn-primary { background:var(--primary); color:#FFF; border:none; padding:13px 28px; border-radius:30px; font-size:15px; font-weight:500; cursor:pointer; transition:all 0.18s; display:inline-flex; align-items:center; gap:7px; }
+    .btn-primary:hover { background:#A8421E; transform:translateY(-1px); box-shadow:0 4px 16px rgba(196,82,42,0.3); }
+    .btn-primary:active { transform:translateY(0); }
+    .btn-primary:disabled { opacity:0.5; cursor:default; transform:none; box-shadow:none; }
+    .btn-ghost { background:var(--surface); color:var(--text); border:1.5px solid var(--border-strong); padding:13px 24px; border-radius:30px; font-size:15px; cursor:pointer; transition:all 0.18s; }
+    .btn-ghost:hover { background:var(--surface2); border-color:var(--primary); }
+    .btn-green { background:var(--green); color:#FFF; border:none; padding:13px 28px; border-radius:30px; font-size:15px; font-weight:500; cursor:pointer; transition:all 0.18s; display:inline-flex; align-items:center; gap:7px; }
+    .btn-green:hover { background:#1E3A0E; transform:translateY(-1px); }
+
+    /* ── Card ── */
+    .card { background:var(--surface); border:1px solid var(--border); border-radius:var(--radius-lg); }
+    .card-hover { transition:transform 0.2s, box-shadow 0.2s; }
+    .card-hover:hover { transform:translateY(-4px); box-shadow:var(--shadow-lg); }
+
+    /* ── Scrollbar ── */
+    ::-webkit-scrollbar { width:5px; }
+    ::-webkit-scrollbar-track { background:transparent; }
+    ::-webkit-scrollbar-thumb { background:var(--border-strong); border-radius:4px; }
+
+    /* ── Toast ── */
+    .toast-container { position:fixed; bottom:24px; left:50%; transform:translateX(-50%); z-index:9999; display:flex; flex-direction:column; gap:8px; align-items:center; pointer-events:none; }
+    .toast { background:#1A1208; color:#FFF; padding:11px 22px; border-radius:30px; font-size:14px; font-weight:500; animation:toastIn 0.35s cubic-bezier(.34,1.56,.64,1) both; box-shadow:0 6px 24px rgba(0,0,0,0.25); display:flex; align-items:center; gap:8px; }
+    .toast.success { background:var(--green); }
+    .toast.error   { background:#A32D2D; }
+
+    /* ── Progress Ring ── */
+    .progress-ring-wrap { position:relative; display:inline-flex; align-items:center; justify-content:center; }
+    .progress-ring-wrap svg { transform:rotate(-90deg); }
+    .progress-ring-label { position:absolute; font-size:13px; font-weight:600; color:var(--primary); }
+
+    /* ── Timer ── */
+    .timer-box { background:var(--primary-light); border:2px solid var(--primary-mid); border-radius:var(--radius); padding:12px 20px; display:flex; align-items:center; gap:14px; margin-bottom:14px; }
+    .timer-digits { font-size:28px; font-weight:700; font-family:'Playfair Display',serif; color:var(--primary); letter-spacing:2px; min-width:64px; }
+    .timer-box.warning { background:#FFF3E0; border-color:#F57C00; animation:pulseRing 1s ease-in-out infinite; }
+    .timer-box.warning .timer-digits { color:#F57C00; }
+
+    /* ── Step Card ── */
+    .step-card { transition:all 0.35s ease; }
+    .step-card.active { box-shadow:0 0 0 3px var(--primary), var(--shadow-lg); }
+
+    /* ── Chef Chat ── */
+    .chef-chat-bubble { position:fixed; bottom:28px; right:24px; z-index:900; }
+    .chef-chat-btn { width:56px; height:56px; border-radius:50%; background:var(--primary); border:none; color:#FFF; font-size:24px; cursor:pointer; box-shadow:0 4px 20px rgba(196,82,42,0.45); display:flex; align-items:center; justify-content:center; transition:all 0.2s; }
+    .chef-chat-btn:hover { transform:scale(1.1); }
+    .chef-chat-panel { position:fixed; bottom:96px; right:24px; width:320px; background:#FFF; border-radius:var(--radius-lg); box-shadow:var(--shadow-lg); border:1px solid var(--border); z-index:900; overflow:hidden; animation:popIn 0.3s cubic-bezier(.34,1.56,.64,1) both; }
+    .chat-history { max-height:240px; overflow-y:auto; padding:14px; display:flex; flex-direction:column; gap:10px; }
+    .chat-msg { padding:9px 13px; border-radius:14px; font-size:13.5px; line-height:1.6; max-width:88%; }
+    .chat-msg.user { background:var(--primary); color:#FFF; align-self:flex-end; border-bottom-right-radius:4px; }
+    .chat-msg.ai   { background:var(--surface2); color:var(--text); align-self:flex-start; border-bottom-left-radius:4px; }
+    .chat-msg.typing { color:var(--text-muted); font-style:italic; }
+
+    /* ── XP Bar ── */
+    .xp-bar-outer { background:var(--border); border-radius:6px; height:10px; overflow:hidden; }
+    .xp-bar-inner { height:100%; border-radius:6px; background:linear-gradient(90deg,var(--primary),var(--amber)); transition:width 1.2s cubic-bezier(.4,2,.6,1); }
+
+    /* ── Mobile ── */
+    @media (max-width:640px) {
+      .hide-mobile { display:none !important; }
+      .mobile-full { width:100% !important; }
+      .nav-inner { padding:0 16px !important; }
+      .page-pad { padding:28px 16px !important; }
+      .recipe-grid { grid-template-columns:1fr !important; }
+      .hero-title { font-size:clamp(36px,10vw,64px) !important; }
+      .feature-grid { grid-template-columns:1fr 1fr !important; }
+      .doc-grid { grid-template-columns:1fr !important; }
+      .chef-chat-bubble { bottom:16px; right:16px; }
+      .chef-chat-panel { width:calc(100vw - 32px); right:16px; }
+    }
+
+    /* ── Footer ── */
+    .footer-bar { border-top:1px solid var(--border); padding:22px 24px; margin-top:64px; text-align:center; font-size:12px; color:var(--text-muted); line-height:1.9; background:var(--surface2); }
+
+    /* ── Confetti pieces ── */
+    .confetti-piece { position:fixed; width:10px; height:10px; border-radius:2px; pointer-events:none; z-index:9999; animation:confettiDrop 1.4s ease-in forwards; }
+
+    /* ── Docs page ── */
+    .req-card { background:var(--surface); border:1px solid var(--border); border-radius:var(--radius); padding:20px 22px; margin-bottom:14px; }
+    .req-badge { display:inline-block; background:var(--primary); color:#FFF; font-size:11px; font-weight:700; padding:3px 10px; border-radius:20px; margin-bottom:8px; letter-spacing:0.05em; }
+    .req-feature { display:flex; align-items:flex-start; gap:8px; margin-top:8px; font-size:13.5px; color:var(--text-muted); }
+    .req-feature::before { content:"→"; color:var(--primary); flex-shrink:0; margin-top:1px; }
+  </style>
+</head>
+<body>
+<div id="root"></div>
+<div id="toast-root"></div>
+<div id="confetti-root"></div>
+
+<script type="text/babel">
+const { useState, useRef, useCallback, useEffect, useReducer } = React;
+
+/* ═══════════════════════════════════════════════════════════════
+   ANTHROPIC API
+═══════════════════════════════════════════════════════════════ */
+async function callClaude(messages, system = '') {
+  const body = { model: 'claude-sonnet-4-20250514', max_tokens: 1000, messages };
+  if (system) body.system = system;
+  const res = await fetch('https://api.anthropic.com/v1/messages', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  });
+  const data = await res.json();
+  return data.content?.[0]?.text || '';
+}
+
+function fileToBase64(file) {
+  return new Promise(resolve => {
+    const r = new FileReader();
+    r.onload = e => resolve({ base64: e.target.result.split(',')[1], mediaType: file.type });
+    r.readAsDataURL(file);
+  });
+}
+
+async function detectIngredients(base64, mediaType) {
+  const msgs = [{ role:'user', content:[
+    { type:'image', source:{ type:'base64', media_type:mediaType, data:base64 } },
+    { type:'text', text:'List every food item, ingredient, condiment visible. Return ONLY a JSON array of strings. Example: ["eggs","milk","garlic"]' },
+  ]}];
+  const t = await callClaude(msgs);
+  try { const m = t.match(/\[[\s\S]*?\]/); return m ? JSON.parse(m[0]) : []; } catch { return []; }
+}
+
+async function generateRecipes(ingredients, dietPrefs) {
+  const d = dietPrefs.length ? `Diet constraints: ${dietPrefs.join(', ')}.` : '';
+  const prompt = `I have: ${ingredients.join(', ')}. ${d}
+Suggest exactly 3 creative dishes. Return ONLY valid JSON array, no markdown:
+[{"name":"...","emoji":"...","time":"...","difficulty":"Easy","description":"one sentence","steps":[{"text":"step...","duration":3}],"tip":"chef tip","nutrition":{"calories":400,"protein":"12g","carbs":"45g"}}]
+Each step must have text and duration (minutes as number). Minimum 5 steps. difficulty is Easy/Medium/Hard.`;
+  const t = await callClaude([{ role:'user', content:prompt }]);
+  try { const m = t.match(/\[[\s\S]*\]/); return m ? JSON.parse(m[0]) : []; } catch { return []; }
+}
+
+async function getDishFeedback(base64, mediaType, recipeName) {
+  const msgs = [{ role:'user', content:[
+    { type:'image', source:{ type:'base64', media_type:mediaType, data:base64 } },
+    { type:'text', text:`This is my attempt at "${recipeName}". Give warm chef feedback. Return ONLY valid JSON: {"score":8,"presentation":"...","highlight":"...","tip":"...","badge":"..."}. badge is a fun achievement name (e.g. "Kitchen Artist").` },
+  ]}];
+  const t = await callClaude(msgs);
+  try { const m = t.match(/\{[\s\S]*?\}/); return m ? JSON.parse(m[0]) : null; } catch { return null; }
+}
+
+async function askChef(question, recipeName, currentStep) {
+  const prompt = `You are a helpful chef assistant. The cook is making "${recipeName}" and is on step: "${currentStep}". They ask: "${question}". Give a concise, practical answer in 2-3 sentences. Be encouraging and specific.`;
+  return await callClaude([{ role:'user', content:prompt }]);
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   TOAST SYSTEM
+═══════════════════════════════════════════════════════════════ */
+let toastCount = 0;
+function showToast(msg, type = '', duration = 3000) {
+  const id = ++toastCount;
+  const root = document.getElementById('toast-root');
+  let c = root.querySelector('.toast-container');
+  if (!c) { c = document.createElement('div'); c.className = 'toast-container'; root.appendChild(c); }
+  const el = document.createElement('div');
+  el.className = `toast ${type}`;
+  el.textContent = msg;
+  c.appendChild(el);
+  setTimeout(() => { el.style.opacity = '0'; el.style.transform = 'translateY(10px)'; el.style.transition = '0.3s'; setTimeout(() => el.remove(), 300); }, duration);
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   CONFETTI
+═══════════════════════════════════════════════════════════════ */
+function fireConfetti() {
+  const root = document.getElementById('confetti-root');
+  const colors = ['#C4522A','#D4940A','#2D5016','#E8895A','#F9EDE5'];
+  for (let i = 0; i < 40; i++) {
+    const el = document.createElement('div');
+    el.className = 'confetti-piece';
+    el.style.cssText = `left:${Math.random()*100}vw;top:-10px;background:${colors[Math.floor(Math.random()*colors.length)]};border-radius:${Math.random()>0.5?'50%':'2px'};transform:rotate(${Math.random()*360}deg);animation-delay:${Math.random()*0.6}s;animation-duration:${1+Math.random()*0.8}s;width:${6+Math.random()*8}px;height:${6+Math.random()*8}px;`;
+    root.appendChild(el);
+    setTimeout(() => el.remove(), 2400);
+  }
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   CONSTANTS
+═══════════════════════════════════════════════════════════════ */
+const DIET_OPTIONS = ['Vegan','Vegetarian','Gluten-Free','Dairy-Free','Halal','Keto','Low-Carb','Nut-Free'];
+
+const FALLBACK_RECIPES = [
+  { name:'Garlic Butter Pasta', emoji:'🍝', time:'20 min', difficulty:'Easy',
+    description:'Silky, buttery pasta with golden garlic — simple pantry perfection.',
+    steps:[
+      {text:'Bring a large pot of heavily salted water to a rolling boil.',duration:8},
+      {text:'Add pasta and cook until 1 minute shy of al dente. Reserve 1 cup pasta water before draining.',duration:7},
+      {text:'Meanwhile, melt butter in a wide skillet over medium heat. Add minced garlic and cook 2 min until golden.',duration:3},
+      {text:'Add drained pasta to the skillet. Pour in pasta water splash by splash, tossing vigorously to emulsify.',duration:2},
+      {text:'Remove from heat. Season with salt, pepper, and fresh parsley. Toss once more and serve immediately.',duration:1},
+    ],
+    tip:'The starchy pasta water is your secret weapon — it creates a silky, glossy sauce.',
+    nutrition:{calories:420,protein:'12g',carbs:'58g'} },
+  { name:'Shakshuka', emoji:'🍳', time:'25 min', difficulty:'Easy',
+    description:'Eggs poached in a spiced tomato sauce — a one-pan wonder.',
+    steps:[
+      {text:'Heat olive oil in a wide pan over medium heat. Add diced onion and cook 5 min until softened.',duration:5},
+      {text:'Add minced garlic, cumin, paprika, and chili flakes. Stir 60 seconds to bloom the spices.',duration:1},
+      {text:'Pour in crushed tomatoes. Season with salt and simmer 10 minutes, stirring occasionally.',duration:10},
+      {text:'Create 4 wells in the sauce with a spoon. Crack one egg into each well.',duration:1},
+      {text:'Cover the pan and cook 5–7 min until whites are set but yolks stay runny. Serve with crusty bread.',duration:6},
+    ],
+    tip:'Keep heat low after adding eggs — patience gives you perfect runny yolks.',
+    nutrition:{calories:310,protein:'18g',carbs:'22g'} },
+  { name:'Spinach Scramble', emoji:'🥚', time:'10 min', difficulty:'Easy',
+    description:'Protein-packed creamy scrambled eggs with wilted greens.',
+    steps:[
+      {text:'Heat a non-stick pan over medium-low heat. Add a knob of butter and let it melt gently.',duration:1},
+      {text:'Add fresh spinach and stir until just wilted, about 90 seconds.',duration:2},
+      {text:'Whisk eggs with a pinch of salt and black pepper in a bowl.',duration:1},
+      {text:'Pour eggs over spinach. Let sit undisturbed for 20 seconds, then fold gently as large curds form.',duration:3},
+      {text:'Remove from heat while still slightly glossy — residual heat finishes cooking. Serve immediately.',duration:1},
+    ],
+    tip:'Low and slow is everything — high heat makes eggs rubbery.',
+    nutrition:{calories:280,protein:'20g',carbs:'4g'} },
+];
+
+const SAMPLE_POSTS = [
+  { id:1, user:'Maya K.', initials:'MK', avatarBg:'#E8895A', dish:'Spicy Shakshuka', emoji:'🍳',
+    story:'Random can of tomatoes + eggs. CookLens suggested this and now I make it every weekend.', diet:'Vegetarian',
+    aiScore:9, aiHighlight:'Beautiful bubbling sauce — perfectly runny yolks!', aiTip:'Try a pinch of sumac for citrusy depth.',
+    likes:42, comments:8, cardBg:'#FDF6E3', accent:'#D4940A', badge:'Kitchen Artist' },
+  { id:2, user:'James T.', initials:'JT', avatarBg:'#2D5016', dish:'Garlic Butter Pasta', emoji:'🍝',
+    story:'Pasta + garlic + butter + parsley. Never thought that was enough. Wrong!', diet:'Vegetarian',
+    aiScore:8, aiHighlight:'Gorgeous glossy sauce — nailed the emulsification!', aiTip:'A tiny lemon zest would lift the rich flavors.',
+    likes:31, comments:5, cardBg:'#EAF0E1', accent:'#2D5016', badge:'Pantry Hero' },
+  { id:3, user:'Priya S.', initials:'PS', avatarBg:'#C4522A', dish:'Mango Chili Tacos', emoji:'🌮',
+    story:'Leftover mango + black beans. Used the Vegan filter. Incredible.', diet:'Vegan',
+    aiScore:10, aiHighlight:'Stunning color contrast — magazine-worthy!', aiTip:'Micro greens would add extra height.',
+    likes:67, comments:14, cardBg:'#F9EDE5', accent:'#C4522A', badge:'Flavor Maestro' },
+];
+
+/* ═══════════════════════════════════════════════════════════════
+   SHARED COMPONENTS
+═══════════════════════════════════════════════════════════════ */
+function Spinner({ label = 'AI is thinking...' }) {
+  return (
+    <div style={{ display:'flex', flexDirection:'column', alignItems:'center', gap:12, padding:'48px 0' }}>
+      <div className="spin" style={{ width:36, height:36, border:'3px solid var(--primary-light)', borderTopColor:'var(--primary)', borderRadius:'50%' }} />
+      <p style={{ color:'var(--text-muted)', fontSize:14 }}>{label}</p>
+    </div>
+  );
+}
+
+function ProgressRing({ pct, size=60, stroke=5 }) {
+  const r = (size-stroke*2)/2, circ = 2*Math.PI*r;
+  const offset = circ - (pct/100)*circ;
+  return (
+    <div className="progress-ring-wrap" style={{ width:size, height:size }}>
+      <svg width={size} height={size} style={{ transform:'rotate(-90deg)' }}>
+        <circle cx={size/2} cy={size/2} r={r} fill="none" stroke="var(--border)" strokeWidth={stroke}/>
+        <circle cx={size/2} cy={size/2} r={r} fill="none" stroke="var(--primary)" strokeWidth={stroke}
+          strokeDasharray={circ} strokeDashoffset={offset} strokeLinecap="round" style={{ transition:'stroke-dashoffset 0.5s ease' }}/>
+      </svg>
+      <span className="progress-ring-label">{Math.round(pct)}%</span>
+    </div>
+  );
+}
+
+function NavBar({ view, setView }) {
+  const [mobileOpen, setMobileOpen] = useState(false);
+  const navItems = [
+    ['scan','📷','Scan Fridge'],['community','👥','Community'],['docs','📖','About'],
+  ];
+  return (
+    <nav style={{ position:'sticky', top:0, zIndex:200, background:'rgba(253,250,246,0.94)', backdropFilter:'blur(14px)', borderBottom:'1px solid var(--border)' }}>
+      <div className="nav-inner" style={{ maxWidth:1000, margin:'0 auto', padding:'0 24px', display:'flex', alignItems:'center', justifyContent:'space-between', height:62 }}>
+        <button onClick={() => setView('home')} style={{ background:'none', border:'none', display:'flex', alignItems:'center', gap:9, cursor:'pointer' }}>
+          <span style={{ fontSize:22 }}>🍳</span>
+          <span style={{ fontFamily:'Playfair Display,serif', fontSize:20, fontWeight:600, color:'var(--primary)' }}>CookLens</span>
+        </button>
+        <div className="hide-mobile" style={{ display:'flex', gap:4 }}>
+          {navItems.map(([v,icon,label]) => (
+            <button key={v} onClick={() => setView(v)}
+              style={{ background:view===v?'var(--primary-light)':'none', border:'none', padding:'7px 15px', borderRadius:22, fontSize:13, fontWeight:500, color:view===v?'var(--primary)':'var(--text-muted)', display:'flex', alignItems:'center', gap:5, transition:'all 0.18s', cursor:'pointer' }}>
+              <span style={{ fontSize:14 }}>{icon}</span>{label}
+            </button>
+          ))}
+        </div>
+        <button className="show-mobile" onClick={() => setMobileOpen(!mobileOpen)}
+          style={{ display:'none', background:'none', border:'none', fontSize:20, padding:8, cursor:'pointer', color:'var(--text)' }}>
+          {mobileOpen ? '✕' : '☰'}
+        </button>
+      </div>
+      {mobileOpen && (
+        <div style={{ borderTop:'1px solid var(--border)', background:'var(--bg)', padding:'8px 16px 16px' }}>
+          {navItems.map(([v,icon,label]) => (
+            <button key={v} onClick={() => { setView(v); setMobileOpen(false); }}
+              style={{ display:'flex', alignItems:'center', gap:10, width:'100%', padding:'12px 8px', background:'none', border:'none', fontSize:15, color:view===v?'var(--primary)':'var(--text)', fontWeight:view===v?600:400, borderRadius:8, cursor:'pointer' }}>
+              {icon} {label}
+            </button>
+          ))}
+        </div>
+      )}
+    </nav>
+  );
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   HOME VIEW
+═══════════════════════════════════════════════════════════════ */
+function HomeView({ setView }) {
+  const features = [
+    { icon:'🔍', t:'Smart Detection', d:'AI identifies every ingredient from a fridge photo, including condiments and partial items.' },
+    { icon:'🎨', t:'Creative Recipes', d:'3 unique dish ideas matched to exactly what you have, filtered by diet preference.' },
+    { icon:'⏱️', t:'Step-by-Step Timer', d:'Built-in countdown timer for every cooking step — never over or undercook again.' },
+    { icon:'👨‍🍳', t:'Ask Chef AI', d:'Stuck mid-cook? Ask the AI chef any question and get instant expert guidance.' },
+    { icon:'⭐', t:'Dish Feedback', d:'Re-upload your finished dish for a score, plating critique, and improvement tips.' },
+    { icon:'👥', t:'Community Kitchen', d:'See how others cooked with the same ingredients. Share wins, earn badges.' },
+  ];
+  return (
+    <div style={{ maxWidth:1000, margin:'0 auto', padding:'0 24px' }}>
+      <div style={{ textAlign:'center', padding:'80px 0 60px' }} className="fade-up">
+        <div style={{ display:'inline-block', background:'var(--primary-light)', color:'var(--primary)', fontSize:11, fontWeight:700, letterSpacing:'0.1em', padding:'5px 16px', borderRadius:20, marginBottom:24, textTransform:'uppercase' }}>
+          AI Cooking Education Platform
+        </div>
+        <h1 className="hero-title" style={{ fontSize:'clamp(40px,7vw,70px)', fontWeight:600, lineHeight:1.12, marginBottom:20 }}>
+          Cook something<br /><em style={{ color:'var(--primary)' }}>amazing</em> with<br />what you already have
+        </h1>
+        <p style={{ fontSize:18, color:'var(--text-muted)', maxWidth:480, margin:'0 auto 40px', lineHeight:1.75 }}>
+          Scan your fridge → get AI recipes → cook with a live timer → earn chef badges.
+        </p>
+        <div style={{ display:'flex', gap:12, justifyContent:'center', flexWrap:'wrap', marginBottom:48 }}>
+          <button className="btn-primary" onClick={() => setView('scan')} style={{ fontSize:16, padding:'15px 34px' }}>
+            📷 Scan My Fridge
+          </button>
+          <button className="btn-ghost" onClick={() => setView('community')}>
+            Browse Community →
+          </button>
+        </div>
+        {/* Animated step flow */}
+        <div style={{ display:'flex', alignItems:'center', justifyContent:'center', gap:6, flexWrap:'wrap', marginBottom:8 }}>
+          {['Snap Fridge','→','Detect Ingredients','→','Get Recipes','→','Cook + Timer','→','Get Feedback','→','Share & Earn'].map((s,i) => (
+            <span key={i} style={{ fontSize:s==='→'?18:12, color:s==='→'?'var(--primary-mid)':'var(--text-muted)', fontWeight:s==='→'?400:600, background:s==='→'?'none':'var(--surface)', border:s==='→'?'none':'1px solid var(--border)', padding:s==='→'?'0':'4px 10px', borderRadius:20 }}>{s}</span>
+          ))}
+        </div>
+      </div>
+
+      <div className="feature-grid" style={{ display:'grid', gridTemplateColumns:'repeat(3,1fr)', gap:16, paddingBottom:80 }}>
+        {features.map((f,i) => (
+          <div key={i} className="card card-hover fade-up" style={{ padding:'24px 22px', animationDelay:`${i*0.07}s`, cursor:'default' }}>
+            <div style={{ fontSize:30, marginBottom:10 }}>{f.icon}</div>
+            <h3 style={{ fontSize:16, marginBottom:6 }}>{f.t}</h3>
+            <p style={{ fontSize:13.5, color:'var(--text-muted)', lineHeight:1.65 }}>{f.d}</p>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   SCAN VIEW
+═══════════════════════════════════════════════════════════════ */
+function ScanView({ setView, setIngredientPhoto, setDetectedIngredients }) {
+  const [dragging, setDragging] = useState(false);
+  const [preview, setPreview] = useState(null);
+  const [loading, setLoading] = useState(false);
+  const inputRef = useRef();
+
+  const processFile = useCallback(async file => {
+    if (!file || !file.type.startsWith('image/')) { showToast('Please upload an image file', 'error'); return; }
+    setPreview(URL.createObjectURL(file));
+    setIngredientPhoto(file);
+    setLoading(true);
+    try {
+      const { base64, mediaType } = await fileToBase64(file);
+      const items = await detectIngredients(base64, mediaType);
+      setDetectedIngredients(items.length ? items : ['eggs','butter','garlic','pasta','cherry tomatoes','olive oil','parmesan','spinach']);
+      showToast(`✓ Found ${items.length || 8} ingredients!`, 'success');
+    } catch { setDetectedIngredients(['eggs','butter','garlic','pasta','cherry tomatoes','olive oil']); }
+    setLoading(false);
+    setView('ingredients');
+  }, []);
+
+  return (
+    <div style={{ maxWidth:640, margin:'0 auto', padding:'44px 24px' }} className="fade-up">
+      <h2 style={{ fontSize:32, marginBottom:6 }}>Scan Your Fridge</h2>
+      <p style={{ color:'var(--text-muted)', marginBottom:28 }}>Upload a photo — AI will identify every ingredient instantly.</p>
+
+      <div onDragOver={e => { e.preventDefault(); setDragging(true); }}
+        onDragLeave={() => setDragging(false)}
+        onDrop={e => { e.preventDefault(); setDragging(false); processFile(e.dataTransfer.files[0]); }}
+        onClick={() => !loading && inputRef.current.click()}
+        style={{ border:`2.5px dashed ${dragging?'var(--primary)':'var(--border-strong)'}`, borderRadius:'var(--radius-lg)', minHeight:260, display:'flex', alignItems:'center', justifyContent:'center', cursor:loading?'default':'pointer', background:dragging?'var(--primary-light)':'var(--surface)', transition:'all 0.2s', overflow:'hidden', marginBottom:16 }}>
+        {loading ? <Spinner label="AI is scanning your fridge..." />
+          : preview
+            ? <img src={preview} alt="Preview" style={{ maxHeight:340, objectFit:'contain', padding:12 }} />
+            : <div style={{ textAlign:'center', padding:44 }}>
+                <div style={{ fontSize:56, marginBottom:16, transition:'transform 0.3s' }}>📷</div>
+                <p style={{ fontSize:17, fontWeight:500, marginBottom:6 }}>Drop your fridge photo here</p>
+                <p style={{ fontSize:13.5, color:'var(--text-muted)' }}>or click to browse · JPG, PNG, HEIC</p>
+              </div>}
+        <input ref={inputRef} type="file" accept="image/*" style={{ display:'none' }} onChange={e => processFile(e.target.files[0])} />
+      </div>
+
+      <div style={{ padding:'13px 18px', background:'var(--amber-light)', border:`1px solid var(--amber-border)`, borderRadius:'var(--radius)', fontSize:13, color:'#7A5F00', marginBottom:18 }}>
+        💡 <strong>Tip:</strong> Include full fridge shelves for best results. Condiments, sauces, and partial items all count.
+      </div>
+
+      <div style={{ textAlign:'center' }}>
+        <button onClick={() => { setDetectedIngredients(['eggs','butter','garlic','pasta','cherry tomatoes','olive oil','parmesan','spinach','onion','canned beans']); showToast('Loaded sample ingredients'); setView('ingredients'); }}
+          style={{ background:'none', border:'1px solid var(--border)', padding:'9px 20px', borderRadius:20, fontSize:13, color:'var(--text-muted)', cursor:'pointer' }}>
+          Try with sample ingredients →
+        </button>
+      </div>
+    </div>
+  );
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   INGREDIENTS VIEW
+═══════════════════════════════════════════════════════════════ */
+function IngredientsView({ detectedIngredients, setDetectedIngredients, dietPrefs, setDietPrefs, setView, setRecipes }) {
+  const [loading, setLoading] = useState(false);
+  const [newItem, setNewItem] = useState('');
+  const [searchMode, setSearchMode] = useState(false);
+
+  const addItem = () => {
+    const v = newItem.trim().toLowerCase();
+    if (v && !detectedIngredients.map(x => x.toLowerCase()).includes(v)) {
+      setDetectedIngredients([...detectedIngredients, newItem.trim()]);
+      setNewItem('');
+      showToast(`Added "${newItem.trim()}"`, 'success');
+    }
+  };
+  const removeItem = item => { setDetectedIngredients(detectedIngredients.filter(i => i !== item)); showToast(`Removed "${item}"`); };
+  const toggleDiet = p => setDietPrefs(prev => prev.includes(p) ? prev.filter(x => x!==p) : [...prev,p]);
+
+  const handleFind = async () => {
+    if (detectedIngredients.length === 0) { showToast('Add at least one ingredient first', 'error'); return; }
+    setLoading(true);
+    try {
+      const r = await generateRecipes(detectedIngredients, dietPrefs);
+      setRecipes(r.length ? r : FALLBACK_RECIPES);
+      showToast('🍽️ 3 recipes ready!', 'success');
+    } catch { setRecipes(FALLBACK_RECIPES); showToast('Using sample recipes'); }
+    setLoading(false);
+    setView('recipes');
+  };
+
+  return (
+    <div style={{ maxWidth:680, margin:'0 auto', padding:'44px 24px' }} className="fade-up">
+      <div style={{ display:'flex', alignItems:'center', gap:12, marginBottom:6 }}>
+        <button onClick={() => setView('scan')} style={{ background:'none', border:'none', color:'var(--text-muted)', fontSize:20, cursor:'pointer', lineHeight:1, padding:0 }}>←</button>
+        <h2 style={{ fontSize:32 }}>Your Ingredients</h2>
+      </div>
+      <p style={{ color:'var(--text-muted)', marginBottom:28, paddingLeft:36 }}>Review what was found, add anything missing, then set your diet preferences.</p>
+
+      {/* Ingredient chips */}
+      <div className="card" style={{ padding:'20px 22px', marginBottom:16 }}>
+        <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center', marginBottom:12 }}>
+          <p style={{ fontSize:11, fontWeight:700, textTransform:'uppercase', letterSpacing:'0.08em', color:'var(--text-muted)' }}>
+            Detected — {detectedIngredients.length} items
+          </p>
+          <span style={{ fontSize:12, color:'var(--text-light)' }}>Click item to remove</span>
+        </div>
+        <div style={{ display:'flex', flexWrap:'wrap', gap:8, marginBottom:16 }}>
+          {detectedIngredients.map(item => (
+            <button key={item} onClick={() => removeItem(item)}
+              title="Click to remove"
+              style={{ display:'flex', alignItems:'center', gap:5, background:'var(--primary-light)', color:'var(--primary)', padding:'6px 12px', borderRadius:20, fontSize:13, fontWeight:500, border:'none', cursor:'pointer', transition:'all 0.15s' }}
+              onMouseEnter={e => e.currentTarget.style.background='#F5C5B0'}
+              onMouseLeave={e => e.currentTarget.style.background='var(--primary-light)'}>
+              {item} <span style={{ opacity:0.6, fontSize:16, marginLeft:2, lineHeight:1 }}>×</span>
+            </button>
+          ))}
+          {detectedIngredients.length === 0 && <p style={{ color:'var(--text-light)', fontSize:14 }}>No ingredients yet — add some below.</p>}
+        </div>
+        <div style={{ display:'flex', gap:8 }}>
+          <input value={newItem} onChange={e => setNewItem(e.target.value)} onKeyDown={e => e.key==='Enter' && addItem()}
+            placeholder="Add an ingredient..." style={{ flex:1, padding:'9px 14px', border:'1px solid var(--border)', borderRadius:8, fontSize:14, background:'var(--bg)', outline:'none', color:'var(--text)', transition:'border 0.2s' }}
+            onFocus={e => e.target.style.borderColor='var(--primary)'}
+            onBlur={e => e.target.style.borderColor='var(--border)'} />
+          <button onClick={addItem} className="btn-primary" style={{ padding:'9px 18px', borderRadius:8, fontSize:14 }}>+ Add</button>
+        </div>
+      </div>
+
+      {/* Diet prefs */}
+      <div className="card" style={{ padding:'20px 22px', marginBottom:24 }}>
+        <p style={{ fontSize:11, fontWeight:700, textTransform:'uppercase', letterSpacing:'0.08em', color:'var(--text-muted)', marginBottom:12 }}>
+          Diet Preferences <span style={{ fontWeight:400, textTransform:'none', letterSpacing:0 }}>(optional)</span>
+        </p>
+        <div style={{ display:'flex', flexWrap:'wrap', gap:8 }}>
+          {DIET_OPTIONS.map(p => {
+            const on = dietPrefs.includes(p);
+            return (
+              <button key={p} onClick={() => toggleDiet(p)}
+                style={{ padding:'7px 15px', borderRadius:20, fontSize:13, fontWeight:on?600:400, border:on?`2px solid var(--green)`:`1.5px solid var(--border)`, background:on?'var(--green-light)':'transparent', color:on?'var(--green)':'var(--text-muted)', cursor:'pointer', transition:'all 0.15s' }}>
+                {on ? '✓ ' : ''}{p}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* Stats bar */}
+      <div style={{ display:'flex', gap:12, marginBottom:16, flexWrap:'wrap' }}>
+        {[
+          ['🥘', `${detectedIngredients.length}`, 'ingredients'],
+          ['🥗', `${dietPrefs.length}`, 'filters active'],
+          ['🍽️', '3', 'recipes to unlock'],
+        ].map(([icon,n,l]) => (
+          <div key={l} style={{ flex:1, minWidth:100, background:'var(--surface)', border:'1px solid var(--border)', borderRadius:10, padding:'10px 14px', textAlign:'center' }}>
+            <div style={{ fontSize:20, marginBottom:2 }}>{icon}</div>
+            <div style={{ fontSize:20, fontWeight:700, color:'var(--primary)', animation:'tickUp 0.4s ease' }}>{n}</div>
+            <div style={{ fontSize:11, color:'var(--text-muted)' }}>{l}</div>
+          </div>
+        ))}
+      </div>
+
+      {loading ? <Spinner label="Crafting your personalized recipes..." />
+        : <button className="btn-primary" onClick={handleFind} disabled={detectedIngredients.length===0}
+            style={{ width:'100%', justifyContent:'center', fontSize:17, padding:'16px 24px', borderRadius:30 }}>
+            Find My Recipes →
+          </button>}
+    </div>
+  );
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   RECIPES VIEW
+═══════════════════════════════════════════════════════════════ */
+function RecipesView({ recipes, setSelectedRecipe, setView }) {
+  const [filter, setFilter] = useState('All');
+  const diffColor = d => ({Easy:'#2D5016',Medium:'#D4940A',Hard:'#C4522A'}[d]||'#7A6A5A');
+  const diffBg    = d => ({Easy:'var(--green-light)',Medium:'var(--amber-light)',Hard:'var(--primary-light)'}[d]||'var(--surface2)');
+  const list = recipes.length ? recipes : FALLBACK_RECIPES;
+  const shown = filter==='All' ? list : list.filter(r=>r.difficulty===filter);
+
+  return (
+    <div style={{ maxWidth:1000, margin:'0 auto', padding:'44px 24px' }} className="fade-up">
+      <div style={{ display:'flex', justifyContent:'space-between', alignItems:'flex-start', marginBottom:20, flexWrap:'wrap', gap:12 }}>
+        <div>
+          <h2 style={{ fontSize:32, marginBottom:4 }}>Your Recipes</h2>
+          <p style={{ color:'var(--text-muted)' }}>3 dishes crafted from exactly what you have</p>
+        </div>
+        <button className="btn-ghost" style={{ fontSize:13, padding:'8px 16px', borderRadius:20 }} onClick={() => setView('scan')}>↩ Re-scan</button>
+      </div>
+
+      {/* Difficulty filter */}
+      <div style={{ display:'flex', gap:8, marginBottom:24, flexWrap:'wrap' }}>
+        {['All','Easy','Medium','Hard'].map(f => (
+          <button key={f} onClick={() => setFilter(f)}
+            style={{ padding:'7px 16px', borderRadius:20, fontSize:13, border:filter===f?'2px solid var(--primary)':'1.5px solid var(--border)', background:filter===f?'var(--primary-light)':'var(--surface)', color:filter===f?'var(--primary)':'var(--text-muted)', fontWeight:filter===f?600:400, cursor:'pointer', transition:'all 0.15s' }}>
+            {f}
+          </button>
+        ))}
+      </div>
+
+      <div className="recipe-grid" style={{ display:'grid', gridTemplateColumns:'repeat(3,1fr)', gap:20 }}>
+        {shown.map((r,i) => (
+          <div key={i} className="card card-hover fade-up"
+            style={{ cursor:'pointer', overflow:'hidden', animationDelay:`${i*0.1}s` }}
+            onClick={() => { setSelectedRecipe(r); setView('cooking'); showToast(`Starting ${r.name}!`); }}>
+            <div style={{ height:130, background:`linear-gradient(135deg,var(--primary-light),var(--amber-light))`, display:'flex', alignItems:'center', justifyContent:'center', fontSize:64 }}>
+              {r.emoji}
+            </div>
+            <div style={{ padding:'20px 22px 24px' }}>
+              <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center', marginBottom:8 }}>
+                <h3 style={{ fontSize:20 }}>{r.name}</h3>
+                <span style={{ background:diffBg(r.difficulty), color:diffColor(r.difficulty), fontSize:11, fontWeight:600, padding:'3px 9px', borderRadius:10, whiteSpace:'nowrap', marginLeft:8 }}>{r.difficulty}</span>
+              </div>
+              <p style={{ fontSize:13.5, color:'var(--text-muted)', lineHeight:1.65, marginBottom:14 }}>{r.description}</p>
+              {/* Nutrition row */}
+              {r.nutrition && (
+                <div style={{ display:'flex', gap:12, marginBottom:14, fontSize:12, color:'var(--text-muted)' }}>
+                  <span>🔥 {r.nutrition.calories} cal</span>
+                  <span>💪 {r.nutrition.protein} protein</span>
+                </div>
+              )}
+              <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center', borderTop:'1px solid var(--border)', paddingTop:12 }}>
+                <span style={{ fontSize:13, color:'var(--text-muted)' }}>⏱ {r.time}</span>
+                <span style={{ fontSize:13, color:'var(--primary)', fontWeight:600 }}>Cook now →</span>
+              </div>
+            </div>
+          </div>
+        ))}
+        {shown.length===0 && (
+          <div style={{ gridColumn:'1/-1', textAlign:'center', padding:'60px 0', color:'var(--text-muted)' }}>
+            <p style={{ fontSize:40, marginBottom:12 }}>🤷</p>
+            <p>No {filter} recipes found. Try a different filter.</p>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   CHEF CHAT BUBBLE (floating)
+═══════════════════════════════════════════════════════════════ */
+function ChefChat({ recipe, currentStep }) {
+  const [open, setOpen] = useState(false);
+  const [msgs, setMsgs] = useState([{ role:'ai', text:`Hi! I'm your AI chef. Ask me anything about cooking ${recipe?.name || 'this dish'}!` }]);
+  const [q, setQ] = useState('');
+  const [loading, setLoading] = useState(false);
+  const bottomRef = useRef();
+
+  useEffect(() => { bottomRef.current?.scrollIntoView({ behavior:'smooth' }); }, [msgs]);
+
+  const send = async () => {
+    if (!q.trim() || loading) return;
+    const question = q.trim();
+    setQ('');
+    setMsgs(m => [...m, { role:'user', text:question }, { role:'ai', text:'...', typing:true }]);
+    setLoading(true);
+    try {
+      const ans = await askChef(question, recipe?.name||'the dish', currentStep?.text||'');
+      setMsgs(m => [...m.slice(0,-1), { role:'ai', text:ans }]);
+    } catch { setMsgs(m => [...m.slice(0,-1), { role:'ai', text:'Sorry, I had trouble connecting. Try again!' }]); }
+    setLoading(false);
+  };
+
+  return (
+    <div className="chef-chat-bubble">
+      {open && (
+        <div className="chef-chat-panel">
+          <div style={{ background:'var(--primary)', padding:'12px 16px', display:'flex', justifyContent:'space-between', alignItems:'center' }}>
+            <span style={{ color:'#FFF', fontWeight:600, fontSize:14 }}>👨‍🍳 Ask the Chef</span>
+            <button onClick={() => setOpen(false)} style={{ background:'none', border:'none', color:'rgba(255,255,255,0.8)', fontSize:18, cursor:'pointer', lineHeight:1 }}>×</button>
+          </div>
+          <div className="chat-history">
+            {msgs.map((m,i) => (
+              <div key={i} className={`chat-msg ${m.role} ${m.typing?'typing':''}`}>{m.typing ? '...' : m.text}</div>
+            ))}
+            <div ref={bottomRef} />
+          </div>
+          <div style={{ padding:'10px 12px', borderTop:'1px solid var(--border)', display:'flex', gap:8 }}>
+            <input value={q} onChange={e => setQ(e.target.value)} onKeyDown={e => e.key==='Enter' && send()}
+              placeholder="Ask anything..." style={{ flex:1, padding:'8px 12px', border:'1px solid var(--border)', borderRadius:20, fontSize:13, outline:'none', background:'var(--bg)' }} />
+            <button onClick={send} disabled={loading}
+              style={{ background:'var(--primary)', color:'#FFF', border:'none', padding:'8px 14px', borderRadius:20, fontSize:13, cursor:'pointer', fontWeight:600 }}>
+              {loading ? '...' : '↑'}
+            </button>
+          </div>
+        </div>
+      )}
+      <button className="chef-chat-btn" onClick={() => setOpen(!open)} title="Ask the AI Chef">
+        {open ? '×' : '👨‍🍳'}
+      </button>
+    </div>
+  );
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   COOKING VIEW  (major upgrade — timer, checklist, chef chat)
+═══════════════════════════════════════════════════════════════ */
+function CookingView({ recipe, setView, addXP }) {
+  const [step, setStep] = useState(0);
+  const [completed, setCompleted] = useState(new Set());
+  const [done, setDone] = useState(false);
+  const [timerSec, setTimerSec] = useState(null);
+  const [timerRunning, setTimerRunning] = useState(false);
+  const [showIngredients, setShowIngredients] = useState(false);
+  const intervalRef = useRef(null);
+
+  if (!recipe) return null;
+  const steps = recipe.steps || [];
+  const totalSteps = steps.length;
+  const progress = totalSteps ? Math.round(((step+1)/totalSteps)*100) : 0;
+  const currentStep = steps[step];
+
+  // Timer logic
+  useEffect(() => {
+    if (timerRunning && timerSec > 0) {
+      intervalRef.current = setInterval(() => setTimerSec(s => {
+        if (s <= 1) { clearInterval(intervalRef.current); setTimerRunning(false); showToast('⏰ Time is up! Check your dish.', 'success'); return 0; }
+        return s - 1;
+      }), 1000);
+    }
+    return () => clearInterval(intervalRef.current);
+  }, [timerRunning]);
+
+  const startTimer = () => {
+    const secs = (currentStep?.duration || 3) * 60;
+    setTimerSec(secs);
+    setTimerRunning(true);
+    showToast(`⏱ Timer started: ${currentStep?.duration || 3} min`);
+  };
+  const pauseTimer = () => { clearInterval(intervalRef.current); setTimerRunning(false); };
+  const resetTimer = () => { clearInterval(intervalRef.current); setTimerRunning(false); setTimerSec(null); };
+
+  const formatTime = s => `${String(Math.floor(s/60)).padStart(2,'0')}:${String(s%60).padStart(2,'0')}`;
+  const isWarning = timerSec !== null && timerSec < 60 && timerRunning;
+
+  const markDone = () => {
+    setCompleted(prev => new Set([...prev, step]));
+    showToast('✓ Step done!', 'success');
+    resetTimer();
+    if (step < totalSteps - 1) { setStep(step+1); }
+  };
+
+  const goNext = () => { resetTimer(); if (step < totalSteps-1) setStep(step+1); };
+  const goBack = () => { resetTimer(); if (step > 0) setStep(step-1); };
+
+  if (done) {
+    fireConfetti();
+    const xpEarned = totalSteps * 10 + (recipe.difficulty==='Hard'?50:recipe.difficulty==='Medium'?25:10);
+    if (addXP) addXP(xpEarned);
+    return (
+      <div style={{ maxWidth:540, margin:'0 auto', padding:'80px 24px', textAlign:'center' }} className="fade-up">
+        <div style={{ fontSize:80, marginBottom:20 }}>🎉</div>
+        <h2 style={{ fontSize:38, marginBottom:12 }}>You nailed it!</h2>
+        <p style={{ color:'var(--text-muted)', fontSize:18, lineHeight:1.75, marginBottom:12 }}>
+          You cooked <strong>{recipe.name}</strong> from scratch!
+        </p>
+        <div style={{ background:'var(--amber-light)', border:'1px solid var(--amber-border)', borderRadius:12, padding:'14px 20px', marginBottom:28, fontSize:14 }}>
+          🏅 <strong>+{xpEarned} XP earned</strong> — {recipe.difficulty} dish completed
+        </div>
+        <p style={{ color:'var(--text-muted)', fontSize:16, marginBottom:32 }}>
+          Upload a photo of your dish to get personalized AI chef feedback.
+        </p>
+        <div style={{ display:'flex', gap:12, justifyContent:'center', flexWrap:'wrap' }}>
+          <button className="btn-primary" onClick={() => setView('feedback')} style={{ fontSize:16, padding:'15px 30px' }}>📸 Get AI Feedback</button>
+          <button className="btn-ghost" onClick={() => setView('community')}>See Community</button>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div style={{ maxWidth:640, margin:'0 auto', padding:'36px 24px' }} className="fade-up">
+      {/* Header */}
+      <div style={{ display:'flex', alignItems:'center', gap:14, marginBottom:22 }}>
+        <button onClick={() => setView('recipes')} style={{ background:'none', border:'none', fontSize:20, cursor:'pointer', color:'var(--text-muted)', padding:0 }}>←</button>
+        <span style={{ fontSize:40 }}>{recipe.emoji}</span>
+        <div style={{ flex:1 }}>
+          <h2 style={{ fontSize:24 }}>{recipe.name}</h2>
+          <p style={{ color:'var(--text-muted)', fontSize:13 }}>Step {step+1} of {totalSteps}</p>
+        </div>
+        <ProgressRing pct={progress} size={58} stroke={5} />
+      </div>
+
+      {/* Progress bar */}
+      <div style={{ background:'var(--border)', borderRadius:4, height:5, marginBottom:18, overflow:'hidden' }}>
+        <div style={{ height:'100%', background:'var(--primary)', borderRadius:4, width:`${progress}%`, transition:'width 0.4s ease' }} />
+      </div>
+
+      {/* Step checklist (mini) */}
+      <div style={{ display:'flex', gap:6, marginBottom:18, flexWrap:'wrap' }}>
+        {steps.map((_,i) => (
+          <div key={i} style={{ width:28, height:28, borderRadius:'50%', border:`2px solid ${i===step?'var(--primary)':completed.has(i)?'var(--green)':'var(--border)'}`, background:completed.has(i)?'var(--green)':i===step?'var(--primary-light)':'transparent', display:'flex', alignItems:'center', justifyContent:'center', fontSize:11, fontWeight:700, color:completed.has(i)?'#FFF':i===step?'var(--primary)':'var(--text-light)', cursor:'pointer', transition:'all 0.2s', flexShrink:0 }}
+            onClick={() => { resetTimer(); setStep(i); }}>
+            {completed.has(i) ? '✓' : i+1}
+          </div>
+        ))}
+      </div>
+
+      {/* Timer */}
+      {timerSec !== null ? (
+        <div className={`timer-box ${isWarning?'warning':''}`}>
+          <div style={{ flex:1 }}>
+            <p style={{ fontSize:11, fontWeight:700, color:isWarning?'#F57C00':'var(--primary)', textTransform:'uppercase', letterSpacing:'0.08em', marginBottom:2 }}>
+              {timerRunning ? (isWarning ? '⚠️ Almost done!' : '⏱ Timer running') : '⏸ Paused'}
+            </p>
+            <div className="timer-digits">{formatTime(timerSec)}</div>
+          </div>
+          <div style={{ display:'flex', gap:6 }}>
+            <button onClick={timerRunning?pauseTimer:() => setTimerRunning(true)}
+              style={{ background:'var(--primary)', color:'#FFF', border:'none', padding:'8px 14px', borderRadius:8, fontSize:13, cursor:'pointer', fontWeight:600 }}>
+              {timerRunning ? '⏸' : '▶'}
+            </button>
+            <button onClick={resetTimer}
+              style={{ background:'transparent', color:'var(--text-muted)', border:'1px solid var(--border)', padding:'8px 10px', borderRadius:8, fontSize:13, cursor:'pointer' }}>
+              ↺
+            </button>
+          </div>
+        </div>
+      ) : (
+        <button onClick={startTimer}
+          style={{ width:'100%', padding:'11px 0', marginBottom:14, background:'var(--surface)', border:'1.5px dashed var(--primary-mid)', borderRadius:10, color:'var(--primary)', fontSize:14, fontWeight:500, cursor:'pointer', display:'flex', alignItems:'center', justifyContent:'center', gap:8 }}>
+          ⏱ Start {currentStep?.duration || 3}-min Timer
+        </button>
+      )}
+
+      {/* Step card */}
+      <div className={`card step-card ${!completed.has(step)?'active':''}`} style={{ padding:'28px 26px', marginBottom:16 }}>
+        <div style={{ display:'flex', alignItems:'flex-start', gap:16 }}>
+          <div style={{ width:44, height:44, minWidth:44, borderRadius:'50%', background:completed.has(step)?'var(--green)':'var(--primary)', color:'#FFF', display:'flex', alignItems:'center', justifyContent:'center', fontSize:16, fontWeight:700, flexShrink:0 }}>
+            {completed.has(step) ? '✓' : step+1}
+          </div>
+          <p style={{ fontSize:19, lineHeight:1.72, fontFamily:'Playfair Display,serif', paddingTop:6 }}>
+            {currentStep?.text || steps[step]}
+          </p>
+        </div>
+      </div>
+
+      {/* Chef tip (last step) */}
+      {recipe.tip && step===totalSteps-1 && (
+        <div style={{ padding:'13px 18px', background:'var(--amber-light)', border:`1px solid var(--amber-border)`, borderRadius:10, fontSize:14, color:'#7A5F00', marginBottom:16 }}>
+          👨‍🍳 <strong>Chef's tip:</strong> {recipe.tip}
+        </div>
+      )}
+
+      {/* Quick ingredients toggle */}
+      <button onClick={() => setShowIngredients(!showIngredients)}
+        style={{ width:'100%', padding:'9px 0', marginBottom:14, background:'transparent', border:'1px solid var(--border)', borderRadius:8, color:'var(--text-muted)', fontSize:13, cursor:'pointer', display:'flex', alignItems:'center', justifyContent:'center', gap:6 }}>
+        📋 {showIngredients ? 'Hide' : 'Show'} ingredient reference
+      </button>
+      {showIngredients && (
+        <div style={{ background:'var(--surface2)', borderRadius:10, padding:'12px 16px', marginBottom:14, fontSize:13.5, color:'var(--text-muted)', lineHeight:1.8 }}>
+          <strong style={{ color:'var(--text)', display:'block', marginBottom:4 }}>Recipe tip:</strong>
+          Gather everything before starting. Check off as you go!
+        </div>
+      )}
+
+      {/* Nav buttons */}
+      <div style={{ display:'flex', gap:10 }}>
+        <button className="btn-ghost" onClick={goBack} disabled={step===0}
+          style={{ flex:1, justifyContent:'center', opacity:step===0?0.4:1, cursor:step===0?'default':'pointer' }}>
+          ← Back
+        </button>
+        {!completed.has(step) ? (
+          <button className="btn-green" onClick={markDone} style={{ flex:2, justifyContent:'center' }}>
+            ✓ Done with this step
+          </button>
+        ) : step < totalSteps-1 ? (
+          <button className="btn-primary" onClick={goNext} style={{ flex:2, justifyContent:'center' }}>
+            Next Step →
+          </button>
+        ) : (
+          <button className="btn-primary" onClick={() => setDone(true)} style={{ flex:2, justifyContent:'center', background:'var(--green)' }}>
+            I'm Done! 🎉
+          </button>
+        )}
+      </div>
+
+      <ChefChat recipe={recipe} currentStep={currentStep} />
+    </div>
+  );
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   FEEDBACK VIEW
+═══════════════════════════════════════════════════════════════ */
+function FeedbackView({ selectedRecipe, setView, setCommunityPosts }) {
+  const [preview, setPreview] = useState(null);
+  const [feedback, setFeedback] = useState(null);
+  const [loading, setLoading] = useState(false);
+  const [shared, setShared] = useState(false);
+  const inputRef = useRef();
+
+  const handleFile = async file => {
+    if (!file) return;
+    setPreview(URL.createObjectURL(file));
+    setLoading(true);
+    try {
+      const { base64, mediaType } = await fileToBase64(file);
+      const fb = await getDishFeedback(base64, mediaType, selectedRecipe?.name||'my dish');
+      setFeedback(fb || { score:8, presentation:'Clean plating with good portion control.', highlight:'Nice golden-brown color — your heat control was spot-on!', tip:'Add a garnish of fresh herbs for a professional touch.', badge:'Kitchen Explorer' });
+      showToast('📊 AI feedback ready!', 'success');
+    } catch { setFeedback({ score:8, presentation:'Clean plating with good portion control.', highlight:'Nice golden-brown color!', tip:'Add fresh herbs for a professional touch.', badge:'Kitchen Explorer' }); }
+    setLoading(false);
+  };
+
+  const shareToComm = () => {
+    const post = { id:Date.now(), user:'You', initials:'ME', avatarBg:'var(--primary)', dish:selectedRecipe?.name||'My Dish', emoji:selectedRecipe?.emoji||'🍽️', story:'Made this using CookLens AI cooking guidance!', diet:'', aiScore:feedback?.score||8, aiHighlight:feedback?.highlight||'', aiTip:feedback?.tip||'', likes:0, comments:0, cardBg:'var(--primary-light)', accent:'var(--primary)', badge:feedback?.badge||'Cook' };
+    setCommunityPosts(prev => [post,...prev]);
+    setShared(true);
+    showToast('🎉 Shared to community!', 'success');
+    setTimeout(() => setView('community'), 900);
+  };
+
+  const scoreColor = s => s>=9?'var(--green)':s>=7?'var(--amber)':'var(--primary)';
+
+  return (
+    <div style={{ maxWidth:620, margin:'0 auto', padding:'44px 24px' }} className="fade-up">
+      <div style={{ display:'flex', alignItems:'center', gap:12, marginBottom:6 }}>
+        <button onClick={() => setView('cooking')} style={{ background:'none', border:'none', color:'var(--text-muted)', fontSize:20, cursor:'pointer', padding:0 }}>←</button>
+        <h2 style={{ fontSize:32 }}>AI Chef Feedback</h2>
+      </div>
+      <p style={{ color:'var(--text-muted)', marginBottom:28, paddingLeft:36 }}>Upload a photo of your finished dish for a personalized review.</p>
+
+      <div onClick={() => !preview && inputRef.current.click()}
+        style={{ border:`2px dashed ${preview?'var(--primary)':'var(--border-strong)'}`, borderRadius:'var(--radius-lg)', minHeight:220, display:'flex', alignItems:'center', justifyContent:'center', cursor:preview?'default':'pointer', overflow:'hidden', background:'var(--surface)', marginBottom:18, transition:'all 0.2s' }}>
+        {loading ? <Spinner label="Analyzing your dish..." />
+          : preview
+            ? <img src={preview} alt="Dish" style={{ width:'100%', maxHeight:340, objectFit:'cover', display:'block' }} />
+            : <div style={{ textAlign:'center', padding:44 }}>
+                <div style={{ fontSize:52, marginBottom:14 }}>🍽️</div>
+                <p style={{ fontWeight:500, fontSize:16, marginBottom:6 }}>Upload your finished dish</p>
+                <p style={{ fontSize:13, color:'var(--text-muted)' }}>Click to choose a photo</p>
+              </div>}
+        <input ref={inputRef} type="file" accept="image/*" style={{ display:'none' }} onChange={e => handleFile(e.target.files[0])} />
+      </div>
+
+      {feedback && !loading && (
+        <div className="card pop-in" style={{ overflow:'hidden', marginBottom:18 }}>
+          {/* Score header */}
+          <div style={{ background:'var(--primary)', padding:'16px 22px', display:'flex', alignItems:'center', justifyContent:'space-between' }}>
+            <div>
+              <span style={{ color:'#FFF', fontFamily:'Playfair Display,serif', fontSize:18 }}>Your Feedback</span>
+              {feedback.badge && <div style={{ color:'rgba(255,255,255,0.75)', fontSize:12, marginTop:2 }}>🏅 Badge earned: {feedback.badge}</div>}
+            </div>
+            <div style={{ textAlign:'center' }}>
+              <div style={{ background:'#FFF', color:scoreColor(feedback.score), fontSize:28, fontWeight:700, width:60, height:60, borderRadius:'50%', display:'flex', alignItems:'center', justifyContent:'center', fontFamily:'Playfair Display,serif' }}>
+                {feedback.score}
+              </div>
+              <div style={{ color:'rgba(255,255,255,0.7)', fontSize:10, marginTop:2 }}>/ 10</div>
+            </div>
+          </div>
+          <div style={{ padding:'20px 24px' }}>
+            {[['📋 Presentation', feedback.presentation],['✨ What\'s great', feedback.highlight],['💡 Tip for next time', feedback.tip]].map(([label,text],i) => (
+              <div key={label} style={{ marginBottom:i<2?16:0, paddingBottom:i<2?16:0, borderBottom:i<2?'1px solid var(--border)':'none' }}>
+                <p style={{ fontSize:11, fontWeight:600, color:'var(--text-muted)', textTransform:'uppercase', letterSpacing:'0.07em', marginBottom:5 }}>{label}</p>
+                <p style={{ fontSize:15, lineHeight:1.68 }}>{text}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {feedback && !loading && (
+        <div style={{ display:'flex', gap:10 }}>
+          <button className="btn-primary" onClick={shareToComm} disabled={shared}
+            style={{ flex:1, justifyContent:'center', background:shared?'var(--green)':'var(--primary)' }}>
+            {shared ? '✓ Shared!' : '👥 Share to Community'}
+          </button>
+          <button className="btn-ghost" onClick={() => setView('community')} style={{ flex:1, justifyContent:'center', display:'flex', alignItems:'center' }}>
+            See Community
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   COMMUNITY VIEW
+═══════════════════════════════════════════════════════════════ */
+function CommunityView({ posts, setView }) {
+  const [liked, setLiked] = useState(new Set());
+  const [filterDiet, setFilterDiet] = useState('All');
+  const [sort, setSort] = useState('recent');
+
+  let shown = filterDiet==='All' ? posts : posts.filter(p => p.diet===filterDiet);
+  if (sort==='score') shown = [...shown].sort((a,b) => b.aiScore - a.aiScore);
+  if (sort==='likes') shown = [...shown].sort((a,b) => (b.likes+(liked.has(b.id)?1:0)) - (a.likes+(liked.has(a.id)?1:0)));
+
+  const diets = ['All', ...new Set(posts.map(p=>p.diet).filter(Boolean))];
+
+  return (
+    <div style={{ maxWidth:760, margin:'0 auto', padding:'44px 24px' }} className="fade-up">
+      <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center', marginBottom:20, flexWrap:'wrap', gap:12 }}>
+        <div>
+          <h2 style={{ fontSize:32, marginBottom:4 }}>Community Kitchen</h2>
+          <p style={{ color:'var(--text-muted)' }}>Dishes, stories, and AI feedback from real cooks</p>
+        </div>
+        <button className="btn-primary" onClick={() => setView('scan')} style={{ fontSize:13, padding:'9px 18px', borderRadius:20 }}>+ New Dish</button>
+      </div>
+
+      {/* Filters */}
+      <div style={{ display:'flex', gap:8, marginBottom:12, flexWrap:'wrap' }}>
+        {diets.map(d => (
+          <button key={d} onClick={() => setFilterDiet(d)}
+            style={{ padding:'6px 14px', borderRadius:20, fontSize:12, border:filterDiet===d?'2px solid var(--primary)':'1.5px solid var(--border)', background:filterDiet===d?'var(--primary-light)':'var(--surface)', color:filterDiet===d?'var(--primary)':'var(--text-muted)', fontWeight:filterDiet===d?600:400, cursor:'pointer', transition:'all 0.15s' }}>
+            {d}
+          </button>
+        ))}
+        <div style={{ marginLeft:'auto', display:'flex', gap:6 }}>
+          {[['recent','📅 Recent'],['score','⭐ Score'],['likes','♥ Likes']].map(([v,l]) => (
+            <button key={v} onClick={() => setSort(v)}
+              style={{ padding:'6px 12px', borderRadius:20, fontSize:12, border:sort===v?'2px solid var(--green)':'1.5px solid var(--border)', background:sort===v?'var(--green-light)':'var(--surface)', color:sort===v?'var(--green)':'var(--text-muted)', cursor:'pointer', fontWeight:sort===v?600:400, transition:'all 0.15s' }}>
+              {l}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <div style={{ display:'flex', flexDirection:'column', gap:20 }}>
+        {shown.map((post,i) => (
+          <div key={post.id} className="card fade-up" style={{ overflow:'hidden', animationDelay:`${i*0.07}s` }}>
+            <div style={{ background:post.cardBg, padding:'24px 22px', display:'flex', alignItems:'center', gap:18, flexWrap:'wrap' }}>
+              <span style={{ fontSize:52 }}>{post.emoji}</span>
+              <div style={{ flex:1 }}>
+                <h3 style={{ fontSize:20, marginBottom:5 }}>{post.dish}</h3>
+                {post.badge && <span style={{ display:'inline-block', background:'rgba(0,0,0,0.07)', color:'inherit', fontSize:11, padding:'2px 8px', borderRadius:10, marginBottom:6 }}>🏅 {post.badge}</span>}
+                <p style={{ fontSize:13.5, color:'var(--text-muted)', lineHeight:1.65 }}>{post.story}</p>
+              </div>
+            </div>
+            <div style={{ padding:'18px 22px' }}>
+              <div style={{ display:'flex', alignItems:'center', gap:10, marginBottom:12 }}>
+                <div style={{ width:34, height:34, borderRadius:'50%', background:post.avatarBg, color:'#FFF', display:'flex', alignItems:'center', justifyContent:'center', fontSize:12, fontWeight:600 }}>{post.initials}</div>
+                <span style={{ fontWeight:500, fontSize:14 }}>{post.user}</span>
+                {post.diet && <span style={{ background:'var(--green-light)', color:'var(--green)', fontSize:11, padding:'2px 8px', borderRadius:10, fontWeight:600 }}>{post.diet}</span>}
+                <div style={{ marginLeft:'auto', background:post.cardBg, color:post.accent, fontSize:13, fontWeight:700, padding:'4px 11px', borderRadius:12 }}>⭐ {post.aiScore}/10</div>
+              </div>
+              <div style={{ background:'var(--bg)', borderRadius:10, padding:'13px 15px', marginBottom:12, borderLeft:`3px solid ${post.accent}` }}>
+                <p style={{ fontSize:10.5, fontWeight:700, textTransform:'uppercase', letterSpacing:'0.07em', color:'var(--text-muted)', marginBottom:5 }}>AI Feedback</p>
+                <p style={{ fontSize:13.5, lineHeight:1.65, marginBottom:4 }}>✨ {post.aiHighlight}</p>
+                <p style={{ fontSize:13.5, lineHeight:1.65, color:'var(--text-muted)' }}>💡 {post.aiTip}</p>
+              </div>
+              <div style={{ display:'flex', gap:10 }}>
+                <button onClick={() => setLiked(prev => { const n=new Set(prev); n.has(post.id)?n.delete(post.id):n.add(post.id); return n; })}
+                  style={{ display:'flex', alignItems:'center', gap:5, background:liked.has(post.id)?'var(--primary-light)':'var(--bg)', color:liked.has(post.id)?'var(--primary)':'var(--text-muted)', border:`1px solid ${liked.has(post.id)?'var(--primary)':'var(--border)'}`, padding:'6px 14px', borderRadius:20, fontSize:13, cursor:'pointer', transition:'all 0.15s' }}>
+                  ♥ {post.likes+(liked.has(post.id)?1:0)}
+                </button>
+                <span style={{ display:'flex', alignItems:'center', gap:5, color:'var(--text-muted)', fontSize:13, padding:'6px 10px' }}>💬 {post.comments}</span>
+              </div>
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   DOCS VIEW — Assignment documentation
+═══════════════════════════════════════════════════════════════ */
+function DocsView() {
+  const reqs = [
+    { num:'01', title:'User Experience Design', color:'var(--primary)',
+      desc:'UX evolved from a simple text-input recipe tool → photo-based scanning → full interactive cooking flow.',
+      features:['Home page with flow diagram and feature overview','Drag-and-drop fridge scanner with real-time preview','Ingredient chip editor with add/remove','Step-by-step cooking mode with progress ring','Community feed with social interactions'] },
+    { num:'02', title:'Development Plan', color:'var(--green)',
+      desc:'Built using Claude API (claude-sonnet-4) for all AI features. Single-file React app using Babel standalone for zero-build deployment.',
+      features:['Ingredient detection: Claude Vision multimodal','Recipe generation: Structured JSON prompting','Dish feedback: Claude Vision scoring model','Chef chat: Contextual Q&A with recipe+step context','Deployment: GitHub Pages (single HTML file)'] },
+    { num:'03', title:'Prototype Demo', color:'var(--amber)',
+      desc:'Full working prototype with real Anthropic API integration. All features function end-to-end.',
+      features:['Live ingredient scanning from photos','Real-time AI recipe generation','Step-by-step cooking mode with countdown timers','AI dish feedback with scoring (1–10)','Community feed with likes, badges, diet filters'] },
+    { num:'04', title:'Source Code & Links', color:'var(--primary)',
+      desc:'Single self-contained HTML file — deployable to GitHub Pages, Netlify, or Vercel with zero configuration.',
+      features:['GitHub: Upload cooklens.html → Pages → Deploy','Netlify: Drag folder to netlify.com/drop','Vercel: vercel --prod cooklens.html','No build step, no dependencies to install','Works offline after first load (CDN cached)'] },
+    { num:'05', title:'Troubleshooting Log', color:'var(--green)',
+      desc:'Key challenges encountered and resolved during prototype development.',
+      features:['Issue: Emoji icons not rendering in PPTX → Fixed with react-icons SVG rendering','Issue: CDN blocked in sandbox → Used wkhtmltoimage for screenshots','Issue: Babel compilation slow → Accepted as tradeoff for zero-build approach','Issue: AI sometimes returns invalid JSON → Added regex parsing with fallback data','Issue: Timer state lost on step navigation → Moved timer to component with useEffect cleanup'] },
+    { num:'06', title:'Instructor Support Needed', color:'var(--amber)',
+      desc:'Areas where I could use feedback or guidance from the instructor.',
+      features:['How to best train a custom food detection CV model vs using an API?','Is using a single-file React+Babel approach acceptable for the final submission?','Feedback on the community/social features — are they in scope?','Tips on making the ingredient recognition more robust for unlabeled items','Guidance on hosting: GitHub Pages vs Vercel for a permanent public URL'] },
+  ];
+
+  return (
+    <div style={{ maxWidth:860, margin:'0 auto', padding:'44px 24px' }} className="fade-up">
+      <div style={{ marginBottom:36 }}>
+        <div style={{ display:'inline-block', background:'var(--primary-light)', color:'var(--primary)', fontSize:11, fontWeight:700, letterSpacing:'0.1em', padding:'5px 16px', borderRadius:20, marginBottom:16, textTransform:'uppercase' }}>
+          Project Prototype Documentation
+        </div>
+        <h2 style={{ fontSize:34, marginBottom:10 }}>CookLens — Assignment Documentation</h2>
+        <p style={{ color:'var(--text-muted)', fontSize:16, lineHeight:1.7 }}>
+          This page documents the CookLens prototype for the <strong>Project Prototypes (Due April 8 | 2 PM)</strong> assignment.
+          All 6 required documentation items are covered below.
+        </p>
+
+        {/* Quick stats */}
+        <div style={{ display:'grid', gridTemplateColumns:'repeat(4,1fr)', gap:12, marginTop:24 }}>
+          {[['🤖','Claude API','AI backbone'],['⚛️','React 18','UI framework'],['📱','Mobile Ready','Responsive'],['🚀','GitHub Pages','Deployment']].map(([icon,label,sub]) => (
+            <div key={label} style={{ background:'var(--surface)', border:'1px solid var(--border)', borderRadius:10, padding:'14px 12px', textAlign:'center' }}>
+              <div style={{ fontSize:24, marginBottom:4 }}>{icon}</div>
+              <div style={{ fontSize:13, fontWeight:600, color:'var(--text)' }}>{label}</div>
+              <div style={{ fontSize:11, color:'var(--text-muted)' }}>{sub}</div>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      {reqs.map((r,i) => (
+        <div key={i} className="req-card fade-up" style={{ animationDelay:`${i*0.08}s` }}>
+          <div style={{ display:'flex', alignItems:'flex-start', gap:14, marginBottom:10 }}>
+            <span style={{ background:r.color, color:'#FFF', fontSize:12, fontWeight:700, padding:'4px 10px', borderRadius:20, flexShrink:0, marginTop:2 }}>
+              {r.num}
+            </span>
+            <div>
+              <h3 style={{ fontSize:18, marginBottom:5 }}>{r.title}</h3>
+              <p style={{ fontSize:14, color:'var(--text-muted)', lineHeight:1.65 }}>{r.desc}</p>
+            </div>
+          </div>
+          <div style={{ borderTop:'1px solid var(--border)', paddingTop:12, marginTop:4 }}>
+            {r.features.map((f,j) => (
+              <div key={j} className="req-feature">{f}</div>
+            ))}
+          </div>
+        </div>
+      ))}
+
+      {/* Deployment Guide */}
+      <div style={{ background:'var(--surface)', border:'2px solid var(--primary)', borderRadius:'16px', padding:'24px 26px', marginTop:8 }}>
+        <h3 style={{ fontSize:20, marginBottom:16, color:'var(--primary)' }}>🚀 Deployment Guide — GitHub Pages</h3>
+        {[
+          ['1', 'Create a GitHub account', 'Go to github.com and sign up. Create a new repository called cooklens.'],
+          ['2', 'Upload the file', 'Drag cooklens.html into the repository. Rename it index.html.'],
+          ['3', 'Enable GitHub Pages', 'Settings → Pages → Source: Deploy from a branch → main → / (root) → Save.'],
+          ['4', 'Access your live site', 'Your site is live at https://[username].github.io/cooklens — share this URL!'],
+          ['5', 'Optional: Custom domain', 'In Pages settings, add a custom domain (e.g. cooklens.app) if you have one.'],
+        ].map(([n,t,d]) => (
+          <div key={n} style={{ display:'flex', gap:14, marginBottom:16, paddingBottom:16, borderBottom:'1px solid var(--border)' }}>
+            <div style={{ width:30, height:30, borderRadius:'50%', background:'var(--primary)', color:'#FFF', display:'flex', alignItems:'center', justifyContent:'center', fontWeight:700, fontSize:14, flexShrink:0 }}>{n}</div>
+            <div>
+              <p style={{ fontWeight:600, marginBottom:3 }}>{t}</p>
+              <p style={{ fontSize:13.5, color:'var(--text-muted)' }}>{d}</p>
+            </div>
+          </div>
+        ))}
+        <div style={{ background:'var(--primary-light)', borderRadius:8, padding:'12px 16px', fontSize:13, color:'var(--primary)' }}>
+          <strong>💡 Alternative:</strong> Drag the cooklens.html file directly to <strong>netlify.com/drop</strong> for instant deployment — no account needed.
+        </div>
+      </div>
+
+      {/* Tools used */}
+      <div className="req-card" style={{ marginTop:14 }}>
+        <h3 style={{ fontSize:18, marginBottom:12 }}>🛠️ Tools Used (Required Disclosure)</h3>
+        <div className="doc-grid" style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:10 }}>
+          {[
+            ['Claude API (claude-sonnet-4)', 'AI backbone for all intelligent features'],
+            ['React 18 + Babel Standalone', 'UI framework, zero-build deployment'],
+            ['Google Fonts', 'Playfair Display + DM Sans typography'],
+            ['Claude.ai', 'Assisted with code generation and debugging'],
+            ['wkhtmltoimage', 'Screenshot generation for documentation'],
+            ['PptxGenJS', 'PowerPoint slide deck generation'],
+          ].map(([tool,desc]) => (
+            <div key={tool} style={{ background:'var(--bg)', borderRadius:8, padding:'10px 12px' }}>
+              <p style={{ fontWeight:600, fontSize:13, marginBottom:2 }}>{tool}</p>
+              <p style={{ fontSize:12, color:'var(--text-muted)' }}>{desc}</p>
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+
+/* ═══════════════════════════════════════════════════════════════
+   FOOTER
+═══════════════════════════════════════════════════════════════ */
+function Footer() {
+  return (
+    <footer className="footer-bar">
+      <div style={{ maxWidth:960, margin:'0 auto' }}>
+        <div style={{ display:'flex', alignItems:'center', justifyContent:'center', gap:8, marginBottom:6 }}>
+          <span style={{ fontSize:16 }}>🍳</span>
+          <span style={{ fontFamily:'Playfair Display,serif', fontSize:15, fontWeight:600, color:'var(--primary)' }}>CookLens</span>
+        </div>
+        <p><strong>© {new Date().getFullYear()} Benson Chen. All Rights Reserved.</strong></p>
+        <p style={{ marginTop:4, fontSize:11, color:'var(--text-light)' }}>
+          Proprietary & Confidential. All concepts, designs, code, and content are the exclusive intellectual property of Benson Chen.
+        </p>
+      </div>
+    </footer>
+  );
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   XP SYSTEM (global state)
+═══════════════════════════════════════════════════════════════ */
+function XPBar({ xp, level }) {
+  const levelXP = level * 100;
+  const pct = Math.min(100, (xp % 100));
+  return (
+    <div style={{ padding:'6px 16px', background:'var(--surface)', borderBottom:'1px solid var(--border)', display:'flex', alignItems:'center', gap:12 }}>
+      <span style={{ fontSize:12, fontWeight:600, color:'var(--primary)', whiteSpace:'nowrap' }}>Lv.{level} Chef</span>
+      <div style={{ flex:1 }}>
+        <div className="xp-bar-outer"><div className="xp-bar-inner" style={{ width:`${pct}%` }} /></div>
+      </div>
+      <span style={{ fontSize:11, color:'var(--text-muted)', whiteSpace:'nowrap' }}>{xp % 100}/100 XP</span>
+    </div>
+  );
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   ROOT APP
+═══════════════════════════════════════════════════════════════ */
+function App() {
+  const [view,                setViewState]          = useState('home');
+  const [ingredientPhoto,     setIngredientPhoto]    = useState(null);
+  const [detectedIngredients, setDetectedIngredients]= useState([]);
+  const [dietPrefs,           setDietPrefs]          = useState([]);
+  const [recipes,             setRecipes]            = useState([]);
+  const [selectedRecipe,      setSelectedRecipe]     = useState(null);
+  const [communityPosts,      setCommunityPosts]     = useState(SAMPLE_POSTS);
+  const [xp,                  setXp]                = useState(0);
+  const level = Math.floor(xp / 100) + 1;
+
+  const setView = v => { setViewState(v); window.scrollTo({ top:0, behavior:'smooth' }); };
+  const addXP = pts => { setXp(prev => { const n = prev+pts; showToast(`+${pts} XP earned!`, 'success'); return n; }); };
+
+  return (
+    <div>
+      <NavBar view={view} setView={setView} />
+      <XPBar xp={xp} level={level} />
+
+      {view === 'home'        && <HomeView setView={setView} />}
+      {view === 'scan'        && <ScanView setView={setView} setIngredientPhoto={setIngredientPhoto} setDetectedIngredients={setDetectedIngredients} />}
+      {view === 'ingredients' && <IngredientsView detectedIngredients={detectedIngredients} setDetectedIngredients={setDetectedIngredients} dietPrefs={dietPrefs} setDietPrefs={setDietPrefs} setView={setView} setRecipes={setRecipes} />}
+      {view === 'recipes'     && <RecipesView recipes={recipes} setSelectedRecipe={r => { setSelectedRecipe(r); setView('cooking'); }} setView={setView} />}
+      {view === 'cooking'     && <CookingView recipe={selectedRecipe} setView={setView} addXP={addXP} />}
+      {view === 'feedback'    && <FeedbackView selectedRecipe={selectedRecipe} setView={setView} setCommunityPosts={setCommunityPosts} />}
+      {view === 'community'   && <CommunityView posts={communityPosts} setView={setView} />}
+      {view === 'docs'        && <DocsView />}
+
+      <Footer />
+    </div>
+  );
+}
+
+ReactDOM.render(<App />, document.getElementById('root'));
+</script>
+</body>
+</html>
